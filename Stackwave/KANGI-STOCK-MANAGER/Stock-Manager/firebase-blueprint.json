@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Stock inventory item with pricing, barcode and reorder levels",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "barcode": { "type": "string" },
+        "buyingPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "currentStock": { "type": "number" },
+        "minStockLevel": { "type": "number" },
+        "reorderLevel": { "type": "number" },
+        "unit": { "type": "string" },
+        "location": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "category", "buyingPrice", "sellingPrice", "currentStock"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Point-of-sale customer purchase transaction",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "items": { "type": "array" },
+        "totalSale": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "grossProfit": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "mpesaCode": { "type": "string" },
+        "cashReceived": { "type": "number" },
+        "changeGiven": { "type": "number" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "cashierName": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "date", "totalSale", "paymentMethod"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Stock replenishment / procurement record from supplier",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "buyingPrice": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "paymentStatus": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "date", "productId", "quantity", "totalCost"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Store customer contact and loyalty profile",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "notes": { "type": "string" },
+        "totalPurchases": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "phone"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Wholesaler or distributor supplying stock inventory",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "leadTimeDays": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "name", "phone"]
+    },
+    "FollowUp": {
+      "title": "FollowUp",
+      "description": "Customer follow-up reminders and quotations schedule",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "type": { "type": "string" },
+        "productOrService": { "type": "string" },
+        "reasonForFollowUp": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string" },
+        "outcome": { "type": "string" },
+        "addToGoogleCalendar": { "type": "boolean" },
+        "googleCalendarEventId": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "completedAt": { "type": "string" }
+      },
+      "required": ["id", "customerName", "date", "status"]
+    },
+    "ShoppingListItem": {
+      "title": "ShoppingListItem",
+      "description": "Planned procurement item in store shopping cart",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "category": { "type": "string" },
+        "currentStock": { "type": "number" },
+        "suggestedQuantity": { "type": "number" },
+        "estimatedUnitCost": { "type": "number" },
+        "estimatedTotalCost": { "type": "number" },
+        "priorityLabelId": { "type": "string" },
+        "priorityLabelName": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "reason": { "type": "string" },
+        "purchaseStatus": { "type": "string" },
+        "purchasedAt": { "type": "string" },
+        "addedAt": { "type": "string" }
+      },
+      "required": ["id", "productName", "suggestedQuantity", "purchaseStatus"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Audit log for stock adjustments and movements",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "type": { "type": "string" },
+        "quantity": { "type": "number" },
+        "reason": { "type": "string" },
+        "date": { "type": "string" },
+        "previousStock": { "type": "number" },
+        "newStock": { "type": "number" },
+        "referenceId": { "type": "string" },
+        "performedBy": { "type": "string" }
+      },
+      "required": ["id", "productId", "type", "quantity", "date"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global store profile, receipt footer and preferences",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "currency": { "type": "string" },
+        "lowStockThresholdDefault": { "type": "number" },
+        "receiptFooter": { "type": "string" }
+      },
+      "required": ["businessName", "currency"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Staff and store user account profiles and roles",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string" },
+        "phone": { "type": "string" },
+        "storeLocation": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "lastLoginAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "displayName", "role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User accounts and staff roles"
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Inventory product catalogue items"
+    },
+    "/sales/{saleId}": {
+      "schema": "Sale",
+      "description": "POS checkout records and sales invoices"
+    },
+    "/purchases/{purchaseId}": {
+      "schema": "Purchase",
+      "description": "Stock procurement orders from suppliers"
+    },
+    "/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Customer contacts and CRM directory"
+    },
+    "/suppliers/{supplierId}": {
+      "schema": "Supplier",
+      "description": "Wholesaler and supplier directory"
+    },
+    "/followUps/{followUpId}": {
+      "schema": "FollowUp",
+      "description": "Customer follow-up reminders and quotes"
+    },
+    "/shoppingList/{shoppingItemId}": {
+      "schema": "ShoppingListItem",
+      "description": "Store restock purchase list"
+    },
+    "/stockMovements/{movementId}": {
+      "schema": "StockMovement",
+      "description": "Inventory audit history"
+    },
+    "/settings/config": {
+      "schema": "AppSettings",
+      "description": "Store profile configuration"
+    },
+    "/categories/list": {
+      "schema": "object",
+      "description": "Categories list"
+    }
+  }
+}
