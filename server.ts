@@ -1,3 +1,6 @@
+import * as dotenv from 'dotenv';
+dotenv.config(); // Load .env (JWT_SECRET, PORT, ...) before anything else reads process.env
+
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
