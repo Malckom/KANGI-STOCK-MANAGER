@@ -138,8 +138,8 @@ app.get('/api/products', requireAuth, (_req, res) => {
 app.post('/api/products', requireAuth, requirePermission('canAddProduct'), (req, res) => {
   const id = req.body.id || `prod-${Date.now()}`;
   const product = {
-    sku: null, unit: null, openingStock: req.body.currentStock ?? 0, buyingPrice: null, sellingPrice: null,
-    minStockLevel: null, reorderLevel: null, supplierId: null, supplierName: null, status: null, notes: null,
+    sku: null, category: null, unit: null, openingStock: req.body.currentStock ?? 0, buyingPrice: null, sellingPrice: null,
+    currentStock: 0, minStockLevel: null, reorderLevel: null, supplierId: null, supplierName: null, status: null, notes: null,
     ...req.body,
     id,
     dateAdded: req.body.dateAdded || new Date().toISOString().split('T')[0],
@@ -280,6 +280,10 @@ app.post('/api/purchases', requireAuth, requirePermission('canRecordPurchases'),
     id,
     createdAt: new Date().toISOString(),
   };
+  if (purchase.totalCost == null) {
+    const unit = purchase.unitCost ?? purchase.buyingPrice;
+    purchase.totalCost = unit != null ? Number(unit) * (Number(purchase.quantity) || 0) : null;
+  }
 
   const tx = db.transaction(() => {
     const prod = db.prepare('SELECT * FROM products WHERE id = ?').get(purchase.productId) as any;
@@ -307,7 +311,8 @@ app.get('/api/shopping-list', requireAuth, (_req, res) => {
 app.post('/api/shopping-list', requireAuth, (req, res) => {
   const id = req.body.id || `shop-${Date.now()}`;
   const item = {
-    productId: null, sku: null, category: null, unit: null, estimatedUnitPrice: null, estimatedBuyingPrice: null,
+    productId: null, productName: null, sku: null, category: null, unit: null, estimatedUnitPrice: null, estimatedBuyingPrice: null,
+    quantityRequired: 0,
     estimatedTotalCost: null, priorityLabelId: null, priorityLabelName: null,
     supplierId: null, supplierName: null, priorityColor: null, targetDate: null,
     targetPurchaseDate: null, dateAdded: null, notes: null,
@@ -344,7 +349,11 @@ app.delete('/api/shopping-list/:id', requireAuth, (req, res) => {
 });
 
 app.post('/api/shopping-list/confirm-purchase', requireAuth, requirePermission('canRecordPurchases'), (req, res) => {
-  const { item, actualQuantity, actualPrice, supplierId, invoiceNumber, notes } = req.body;
+  const { item: rawItem, actualQuantity, actualPrice, supplierId, invoiceNumber, notes } = req.body;
+  const item = { ...(rawItem || {}), id: rawItem?.id || req.body.itemId || req.body.id };
+  if (!item.id) return res.status(400).json({ success: false, error: "Missing shopping list item" });
+  const stored = db.prepare("SELECT * FROM shopping_list WHERE id = ?").get(item.id) as any;
+  if (stored) item.productName = item.productName ?? stored.productName, item.sku = item.sku ?? stored.sku, item.productId = item.productId ?? stored.productId, item.supplierName = item.supplierName ?? stored.supplierName, item.estimatedUnitPrice = item.estimatedUnitPrice ?? stored.estimatedUnitPrice, item.estimatedBuyingPrice = item.estimatedBuyingPrice ?? stored.estimatedBuyingPrice;
   const todayStr = new Date().toISOString().split('T')[0];
 
   const result = db.transaction(() => {
@@ -425,7 +434,7 @@ app.get('/api/customers', requireAuth, (_req, res) => {
 app.post('/api/customers', requireAuth, requirePermission('canManageCustomers'), (req, res) => {
   const id = req.body.id || `cust-${Date.now()}`;
   const customer = {
-    email: null, businessName: null, status: null, customerStatus: null, preferredContactMethod: null,
+    name: null, phone: null, email: null, businessName: null, status: null, customerStatus: null, preferredContactMethod: null,
     location: null, customerType: null, lastContactDate: null,
     dateFirstContacted: null, nextFollowUpDate: null,
     ...req.body,
@@ -558,12 +567,13 @@ app.get('/api/suppliers', requireAuth, (_req, res) => {
 app.post('/api/suppliers', requireAuth, requirePermission('canManageSuppliers'), (req, res) => {
   const id = req.body.id || `sup-${Date.now()}`;
   const supplier = {
-    name: null, contactPerson: null, phone: null, email: null, location: null,
+    name: null, companyName: null, contactPerson: null, phone: null, email: null, location: null,
     paymentTerms: null, notes: null,
     ...req.body,
     id,
     dateAdded: new Date().toISOString().split('T')[0],
   };
+  if (supplier.name == null) supplier.name = supplier.companyName || null;
   db.prepare(`INSERT INTO suppliers (id,name,contactPerson,phone,email,location,productsSupplied,paymentTerms,notes,dateAdded)
     VALUES (@id,@name,@contactPerson,@phone,@email,@location,@productsSupplied,@paymentTerms,@notes,@dateAdded)`)
     .run({ ...supplier, productsSupplied: j(supplier.productsSupplied || []) });
