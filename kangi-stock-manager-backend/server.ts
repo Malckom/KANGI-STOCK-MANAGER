@@ -138,6 +138,7 @@ app.get('/api/products', requireAuth, (_req, res) => {
 app.post('/api/products', requireAuth, requirePermission('canAddProduct'), (req, res) => {
   const id = req.body.id || `prod-${Date.now()}`;
   const product = {
+    name: null, // <-- ADDED: Prevents RangeError if req.body.name is missing
     sku: null, category: null, unit: null, openingStock: req.body.currentStock ?? 0, buyingPrice: null, sellingPrice: null,
     currentStock: 0, minStockLevel: null, reorderLevel: null, supplierId: null, supplierName: null, status: null, notes: null,
     ...req.body,

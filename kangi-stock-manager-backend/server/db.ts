@@ -320,7 +320,7 @@ function seedIfEmpty() {
     const insProd = db.prepare(`INSERT INTO products
       (id, sku, name, category, unit, buyingPrice, sellingPrice, openingStock, currentStock, minStockLevel, reorderLevel, supplierId, supplierName, status, dateAdded, notes)
       VALUES (@id,@sku,@name,@category,@unit,@buyingPrice,@sellingPrice,@openingStock,@currentStock,@minStockLevel,@reorderLevel,@supplierId,@supplierName,@status,@dateAdded,@notes)`);
-    INITIAL_PRODUCTS.forEach((p: any) => insProd.run({ minStockLevel: null, reorderLevel: null, supplierId: null, supplierName: null, status: null, notes: null, ...p }));
+    INITIAL_PRODUCTS.forEach((p: any) => insProd.run({ name: null, minStockLevel: null, reorderLevel: null, supplierId: null, supplierName: null, status: null, notes: null, ...p }));
 
     const insSup = db.prepare(`INSERT INTO suppliers (id,name,contactPerson,phone,email,location,productsSupplied,paymentTerms,notes,dateAdded)
       VALUES (@id,@name,@contactPerson,@phone,@email,@location,@productsSupplied,@paymentTerms,@notes,@dateAdded)`);
@@ -339,6 +339,7 @@ function seedIfEmpty() {
       VALUES (@id,@name,@phone,@email,@location,@customerType,@businessName,@status,@customerStatus,@preferredContactMethod,@dateAdded,@dateFirstContacted,@lastContactDate,@nextFollowUpDate,@productInterests,@notesHistory,@notes,@timeline,@totalPurchases,@totalSpent,@totalProfitGenerated)`);
     INITIAL_CUSTOMERS.forEach((c: any) =>
       insCust.run({
+        name: null, phone: null, location: null, customerType: null, lastContactDate: null,
         email: null, businessName: null, status: null, customerStatus: null, preferredContactMethod: null,
         dateAdded: null, dateFirstContacted: null, nextFollowUpDate: null,
         totalPurchases: 0, totalSpent: 0, totalProfitGenerated: 0,
@@ -355,6 +356,7 @@ function seedIfEmpty() {
       VALUES (@id,@customerId,@customerName,@customerPhone,@date,@time,@type,@followUpType,@productOrService,@reasonForFollowUp,@notes,@outcome,@completionNotes,@nextFollowUpDate,@nextFollowUpTime,@status,@addToGoogleCalendar,@googleCalendarEventId,@googleCalendarSyncStatus,@googleCalendarReminderMinutes,@reminderTiming,@completedAt,@createdAt)`);
     INITIAL_FOLLOW_UPS.forEach((f: any) =>
       insFu.run({
+        customerName: null, customerPhone: null, date: null, productOrService: null, reasonForFollowUp: null, status: null,
         customerId: null, time: null, type: null, followUpType: null, notes: null, outcome: null,
         completionNotes: null, nextFollowUpDate: null, nextFollowUpTime: null,
         googleCalendarEventId: null, googleCalendarSyncStatus: null, googleCalendarReminderMinutes: null,
@@ -369,6 +371,7 @@ function seedIfEmpty() {
       VALUES (@id,@productId,@productName,@sku,@category,@unit,@quantityRequired,@quantityPurchased,@estimatedUnitPrice,@estimatedBuyingPrice,@estimatedTotalCost,@supplierId,@supplierName,@priorityLabelId,@priorityLabelName,@priorityColor,@purchaseStatus,@targetDate,@targetPurchaseDate,@dateAdded,@notes)`);
     INITIAL_SHOPPING_LIST.forEach((s: any) =>
       insShop.run({
+        productName: null, quantityRequired: null, estimatedTotalCost: null, priorityLabelId: null, priorityLabelName: null, purchaseStatus: null,
         productId: null, sku: null, category: null, unit: null, estimatedUnitPrice: null, estimatedBuyingPrice: null,
         supplierId: null, supplierName: null, priorityColor: null, targetDate: null,
         targetPurchaseDate: null, dateAdded: null, notes: null, quantityPurchased: 0,
@@ -381,6 +384,7 @@ function seedIfEmpty() {
       VALUES (@id,@shoppingListItemId,@productName,@sku,@supplierId,@supplierName,@datePurchased,@date,@itemsCount,@totalQuantity,@quantityPurchased,@estimatedUnitPrice,@actualUnitPrice,@estimatedTotalCost,@estimatedCost,@actualTotalCost,@actualCost,@savingsAchieved,@savings,@items,@purchaseRecordId,@notes)`);
     INITIAL_SHOPPING_HISTORY.forEach((s: any) =>
       insShist.run({
+        supplierName: null,
         shoppingListItemId: null, productName: null, sku: null, supplierId: null,
         datePurchased: null, date: null, itemsCount: null, totalQuantity: null,
         quantityPurchased: null, estimatedUnitPrice: null, actualUnitPrice: null,
@@ -396,6 +400,7 @@ function seedIfEmpty() {
       VALUES (@id,@receiptNumber,@invoiceNumber,@productId,@productName,@sku,@category,@quantity,@sellingPrice,@totalSale,@unitBuyingPrice,@cogs,@grossProfit,@profitMargin,@customerId,@customerName,@customerPhone,@items,@totalAmount,@totalCost,@paymentMethod,@date,@reference,@notes,@createdAt)`);
     INITIAL_SALES.forEach((s: any) =>
       insSale.run({
+        grossProfit: null, paymentMethod: null, date: null,
         receiptNumber: null, invoiceNumber: null, productId: null, productName: null, sku: null,
         category: null, quantity: null, sellingPrice: null, totalSale: null, unitBuyingPrice: null,
         cogs: null, profitMargin: null, customerId: null, customerName: null, customerPhone: null,
@@ -410,6 +415,7 @@ function seedIfEmpty() {
       VALUES (@id,@productId,@productName,@sku,@supplierId,@supplierName,@quantity,@unitCost,@buyingPrice,@totalCost,@date,@invoiceNumber,@referenceNumber,@paymentStatus,@notes,@shoppingListItemId,@createdAt)`);
     INITIAL_PURCHASES.forEach((p: any) =>
       insPurch.run({
+        productId: null, productName: null, quantity: null, totalCost: null, date: null,
         sku: null, supplierId: null, supplierName: null, unitCost: null, buyingPrice: null,
         invoiceNumber: null, referenceNumber: null, paymentStatus: null, notes: null,
         shoppingListItemId: null, createdAt: null,
@@ -513,7 +519,7 @@ export const replaceFullDatabase = db.transaction((incoming: any) => {
   const insProd = db.prepare(`INSERT INTO products
     (id,sku,name,category,unit,buyingPrice,sellingPrice,openingStock,currentStock,minStockLevel,reorderLevel,supplierId,supplierName,status,dateAdded,notes)
     VALUES (@id,@sku,@name,@category,@unit,@buyingPrice,@sellingPrice,@openingStock,@currentStock,@minStockLevel,@reorderLevel,@supplierId,@supplierName,@status,@dateAdded,@notes)`);
-  (incoming.products || []).forEach((p: any) => insProd.run({ minStockLevel: null, reorderLevel: null, supplierId: null, supplierName: null, status: null, notes: null, ...p }));
+  (incoming.products || []).forEach((p: any) => insProd.run({ name: null, minStockLevel: null, reorderLevel: null, supplierId: null, supplierName: null, status: null, notes: null, ...p }));
 
   const insSup = db.prepare(`INSERT INTO suppliers (id,name,contactPerson,phone,email,location,productsSupplied,paymentTerms,notes,dateAdded)
     VALUES (@id,@name,@contactPerson,@phone,@email,@location,@productsSupplied,@paymentTerms,@notes,@dateAdded)`);
@@ -532,6 +538,7 @@ export const replaceFullDatabase = db.transaction((incoming: any) => {
     VALUES (@id,@name,@phone,@email,@location,@customerType,@businessName,@status,@customerStatus,@preferredContactMethod,@dateAdded,@dateFirstContacted,@lastContactDate,@nextFollowUpDate,@productInterests,@notesHistory,@notes,@timeline,@totalPurchases,@totalSpent,@totalProfitGenerated)`);
   (incoming.customers || []).forEach((c: any) =>
     insCust.run({
+      name: null, phone: null, location: null, customerType: null, lastContactDate: null,
       email: null, businessName: null, status: null, customerStatus: null, preferredContactMethod: null,
       dateAdded: null, dateFirstContacted: null, nextFollowUpDate: null,
       totalPurchases: 0, totalSpent: 0, totalProfitGenerated: 0,
@@ -548,6 +555,7 @@ export const replaceFullDatabase = db.transaction((incoming: any) => {
     VALUES (@id,@customerId,@customerName,@customerPhone,@date,@time,@type,@followUpType,@productOrService,@reasonForFollowUp,@notes,@outcome,@completionNotes,@nextFollowUpDate,@nextFollowUpTime,@status,@addToGoogleCalendar,@googleCalendarEventId,@googleCalendarSyncStatus,@googleCalendarReminderMinutes,@reminderTiming,@completedAt,@createdAt)`);
   (incoming.followUps || []).forEach((f: any) =>
     insFu.run({
+      customerName: null, customerPhone: null, date: null, productOrService: null, reasonForFollowUp: null, status: null,
       customerId: null, time: null, type: null, followUpType: null, notes: null, outcome: null,
       completionNotes: null, nextFollowUpDate: null, nextFollowUpTime: null,
       googleCalendarEventId: null, googleCalendarSyncStatus: null, googleCalendarReminderMinutes: null,
@@ -562,6 +570,7 @@ export const replaceFullDatabase = db.transaction((incoming: any) => {
     VALUES (@id,@productId,@productName,@sku,@category,@unit,@quantityRequired,@quantityPurchased,@estimatedUnitPrice,@estimatedBuyingPrice,@estimatedTotalCost,@supplierId,@supplierName,@priorityLabelId,@priorityLabelName,@priorityColor,@purchaseStatus,@targetDate,@targetPurchaseDate,@dateAdded,@notes)`);
   (incoming.shoppingList || []).forEach((s: any) =>
     insShop.run({
+      productName: null, quantityRequired: null, estimatedTotalCost: null, priorityLabelId: null, priorityLabelName: null, purchaseStatus: null,
       productId: null, sku: null, category: null, unit: null, estimatedUnitPrice: null, estimatedBuyingPrice: null,
       supplierId: null, supplierName: null, priorityColor: null, targetDate: null,
       targetPurchaseDate: null, dateAdded: null, notes: null, quantityPurchased: 0,
@@ -574,6 +583,7 @@ export const replaceFullDatabase = db.transaction((incoming: any) => {
     VALUES (@id,@shoppingListItemId,@productName,@sku,@supplierId,@supplierName,@datePurchased,@date,@itemsCount,@totalQuantity,@quantityPurchased,@estimatedUnitPrice,@actualUnitPrice,@estimatedTotalCost,@estimatedCost,@actualTotalCost,@actualCost,@savingsAchieved,@savings,@items,@purchaseRecordId,@notes)`);
   (incoming.shoppingHistory || []).forEach((s: any) =>
     insShist.run({
+      supplierName: null,
       shoppingListItemId: null, productName: null, sku: null, supplierId: null,
       datePurchased: null, date: null, itemsCount: null, totalQuantity: null,
       quantityPurchased: null, estimatedUnitPrice: null, actualUnitPrice: null,
@@ -589,6 +599,7 @@ export const replaceFullDatabase = db.transaction((incoming: any) => {
     VALUES (@id,@receiptNumber,@invoiceNumber,@productId,@productName,@sku,@category,@quantity,@sellingPrice,@totalSale,@unitBuyingPrice,@cogs,@grossProfit,@profitMargin,@customerId,@customerName,@customerPhone,@items,@totalAmount,@totalCost,@paymentMethod,@date,@reference,@notes,@createdAt)`);
   (incoming.sales || []).forEach((s: any) =>
     insSale.run({
+      grossProfit: null, paymentMethod: null, date: null,
       receiptNumber: null, invoiceNumber: null, productId: null, productName: null, sku: null,
       category: null, quantity: null, sellingPrice: null, totalSale: null, unitBuyingPrice: null,
       cogs: null, profitMargin: null, customerId: null, customerName: null, customerPhone: null,
@@ -603,6 +614,7 @@ export const replaceFullDatabase = db.transaction((incoming: any) => {
     VALUES (@id,@productId,@productName,@sku,@supplierId,@supplierName,@quantity,@unitCost,@buyingPrice,@totalCost,@date,@invoiceNumber,@referenceNumber,@paymentStatus,@notes,@shoppingListItemId,@createdAt)`);
   (incoming.purchases || []).forEach((p: any) =>
     insPurch.run({
+      productId: null, productName: null, quantity: null, totalCost: null, date: null,
       sku: null, supplierId: null, supplierName: null, unitCost: null, buyingPrice: null,
       invoiceNumber: null, referenceNumber: null, paymentStatus: null, notes: null,
       shoppingListItemId: null, createdAt: null,
@@ -614,7 +626,9 @@ export const replaceFullDatabase = db.transaction((incoming: any) => {
     (id,date,productId,productName,sku,quantity,movementType,unitCost,referenceNumber,supplierOrCustomerName,notes,createdAt)
     VALUES (@id,@date,@productId,@productName,@sku,@quantity,@movementType,@unitCost,@referenceNumber,@supplierOrCustomerName,@notes,@createdAt)`);
   (incoming.stockMovements || []).forEach((m: any) =>
-    insMov.run({ supplierOrCustomerName: null, notes: null, createdAt: null, ...m })
+    insMov.run({
+      date: null, productId: null, productName: null, sku: null, quantity: null, movementType: null, unitCost: null, referenceNumber: null, 
+      supplierOrCustomerName: null, notes: null, createdAt: null, ...m })
   );
 
   if (incoming.settings) {

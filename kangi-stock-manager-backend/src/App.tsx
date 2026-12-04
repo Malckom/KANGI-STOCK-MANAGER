@@ -280,9 +280,10 @@ export default function App() {
     };
 
     updateDatabase((prev) => {
+      const items = newSale.items ?? [];
       // 1. Decrement inventory product stock
       const updatedProducts = prev.products.map((prod) => {
-        const soldItem = newSale.items.find((item) => item.productId === prod.id);
+        const soldItem = items.find((item) => item.productId === prod.id);
         if (soldItem) {
           const newStock = Math.max(0, prod.currentStock - soldItem.quantity);
           return {
@@ -315,7 +316,7 @@ export default function App() {
                   id: `time-${Date.now()}`,
                   date: new Date().toISOString(),
                   type: 'SALE' as const,
-                  title: `Purchased goods (${newSale.items.length} items)`,
+                  title: `Purchased goods (${items.length} items)`,
                   description: `Receipt: ${newSale.receiptNumber} • Total: KES ${newSale.totalAmount}`,
                 },
                 ...(cust.timeline || []),

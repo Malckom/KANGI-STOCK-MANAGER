@@ -32,17 +32,7 @@ interface SalesViewProps {
   customers: Customer[];
   isNewSaleModalOpen: boolean;
   setIsNewSaleModalOpen: (open: boolean) => void;
-  onRecordSale: (saleData: {
-    productId: string;
-    quantity: number;
-    sellingPrice: number;
-    date: string;
-    paymentMethod: PaymentMethod;
-    customerId?: string;
-    customerName?: string;
-    reference?: string;
-    notes?: string;
-  }) => { success: boolean; error?: string };
+  onRecordSale: (saleData: Omit<Sale, 'id'>) => { success: boolean; error?: string };
 }
 
 export const SalesView: React.FC<SalesViewProps> = ({
@@ -95,10 +85,10 @@ export const SalesView: React.FC<SalesViewProps> = ({
     return sales.filter((s) => {
       const q = searchQuery.toLowerCase();
       const matchesSearch =
-        s.productName.toLowerCase().includes(q) ||
-        s.invoiceNumber.toLowerCase().includes(q) ||
-        (s.customerName && s.customerName.toLowerCase().includes(q)) ||
-        (s.reference && s.reference.toLowerCase().includes(q));
+        (s.productName ?? '').toLowerCase().includes(q) ||
+        (s.invoiceNumber ?? '').toLowerCase().includes(q) ||
+        (s.customerName ?? '').toLowerCase().includes(q) ||
+        (s.reference ?? '').toLowerCase().includes(q);
 
       if (!matchesSearch) return false;
 
@@ -154,16 +144,42 @@ export const SalesView: React.FC<SalesViewProps> = ({
       customerName = walkInName.trim();
     }
 
-    const result = onRecordSale({
+    const lineItem = {
       productId: activeProduct.id,
+      productName: activeProduct.name,
+      sku: activeProduct.sku,
+      category: activeProduct.category,
+      quantity,
+      unit: activeProduct.unit,
+      buyingPrice: activeProduct.buyingPrice,
+      sellingPrice: customPrice,
+      subtotal: totalSale,
+    };
+
+    const result = onRecordSale({
+      invoiceNumber: `INV-${saleDate.replace(/-/g, '')}-${String(Date.now()).slice(-4)}`,
+      receiptNumber: `RCP-${String(Date.now()).slice(-6)}`,
+      productId: activeProduct.id,
+      productName: activeProduct.name,
+      sku: activeProduct.sku,
+      category: activeProduct.category,
       quantity,
       sellingPrice: customPrice,
-      date: saleDate,
+      totalSale,
+      unitBuyingPrice: activeProduct.buyingPrice,
+      cogs: totalCOGS,
+      grossProfit,
+      profitMargin,            // percentage, e.g. 30.43
+      items: [lineItem],
+      totalAmount: totalSale,
+      totalCost: totalCOGS,
       paymentMethod,
+      date: saleDate,
       customerId: custId,
       customerName,
       reference,
       notes,
+      createdAt: new Date().toISOString(),
     });
 
     if (result.success) {
