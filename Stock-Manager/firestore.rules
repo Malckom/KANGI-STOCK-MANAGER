@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to validate ID safety
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    // User accounts & staff profiles
+    match /users/{userId} {
+      allow read, write: if isValidId(userId);
+    }
+
+    // Products collection
+    match /products/{productId} {
+      allow read, write: if isValidId(productId);
+    }
+
+    // Sales transactions
+    match /sales/{saleId} {
+      allow read, write: if isValidId(saleId);
+    }
+
+    // Purchases & Stock In
+    match /purchases/{purchaseId} {
+      allow read, write: if isValidId(purchaseId);
+    }
+
+    // Customers CRM
+    match /customers/{customerId} {
+      allow read, write: if isValidId(customerId);
+    }
+
+    // Suppliers directory
+    match /suppliers/{supplierId} {
+      allow read, write: if isValidId(supplierId);
+    }
+
+    // Follow-ups & Reminders
+    match /followUps/{followUpId} {
+      allow read, write: if isValidId(followUpId);
+    }
+
+    // Shopping / Restock list
+    match /shoppingList/{itemId} {
+      allow read, write: if isValidId(itemId);
+    }
+
+    // Stock movement logs
+    match /stockMovements/{movementId} {
+      allow read, write: if isValidId(movementId);
+    }
+
+    // Store settings
+    match /settings/{settingId} {
+      allow read, write: if isValidId(settingId);
+    }
+
+    // Categories list
+    match /categories/{catId} {
+      allow read, write: if isValidId(catId);
+    }
+
+    // System connectivity test doc
+    match /test/{docId} {
+      allow read, write: if true;
+    }
+  }
+}
