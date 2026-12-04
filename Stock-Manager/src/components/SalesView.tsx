@@ -215,7 +215,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
       </div>
 
       {/* Top Sales Metric Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Total Sales Revenue
@@ -288,8 +288,8 @@ export const SalesView: React.FC<SalesViewProps> = ({
 
       {/* Sales Transactions Table */}
       <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700">
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <table className="w-full text-left text-xs text-slate-700 min-w-[800px]">
             <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600 uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-3 px-3.5">Invoice & Date</th>
@@ -390,8 +390,8 @@ export const SalesView: React.FC<SalesViewProps> = ({
 
       {/* --- RECORD NEW SALE MODAL --- */}
       {isNewSaleModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
-          <div className="relative w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl my-8">
+        <div className="fixed inset-0 z-50 flex items-start justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-xl rounded-2xl bg-white p-4 sm:p-6 shadow-2xl my-4 sm:my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
