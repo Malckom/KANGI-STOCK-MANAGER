@@ -1,3 +1,6 @@
+import * as dotenv from 'dotenv';
+dotenv.config(); // Load .env (JWT_SECRET, PORT, ...) before anything else reads process.env
+
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
@@ -135,7 +138,8 @@ app.get('/api/products', requireAuth, (_req, res) => {
 app.post('/api/products', requireAuth, requirePermission('canAddProduct'), (req, res) => {
   const id = req.body.id || `prod-${Date.now()}`;
   const product = {
-    minStockLevel: null, reorderLevel: null, supplierId: null, supplierName: null, status: null, notes: null,
+    sku: null, category: null, unit: null, openingStock: req.body.currentStock ?? 0, buyingPrice: null, sellingPrice: null,
+    currentStock: 0, minStockLevel: null, reorderLevel: null, supplierId: null, supplierName: null, status: null, notes: null,
     ...req.body,
     id,
     dateAdded: req.body.dateAdded || new Date().toISOString().split('T')[0],
@@ -194,7 +198,8 @@ app.post('/api/sales', requireAuth, requirePermission('canProcessSales'), (req, 
   const sale = {
     receiptNumber: null, invoiceNumber: null, productId: null, productName: null, sku: null,
     category: null, quantity: null, sellingPrice: null, totalSale: null, unitBuyingPrice: null,
-    cogs: null, profitMargin: null, customerId: null, customerName: null, customerPhone: null,
+    cogs: null, grossProfit: null, profitMargin: null, items: null, paymentMethod: null, date: null,
+    customerId: null, customerName: null, customerPhone: null,
     totalAmount: null, totalCost: null, reference: null, notes: null,
     ...req.body,
     id,
@@ -202,17 +207,30 @@ app.post('/api/sales', requireAuth, requirePermission('canProcessSales'), (req, 
   };
 
   const applySaleTx = db.transaction(() => {
-    // 1. Decrement stock
+    // 1. Decrement stock (and derive totals from product data when the client omits them)
     const lines = Array.isArray(sale.items) && sale.items.length > 0
       ? sale.items
       : sale.productId && sale.quantity ? [{ productId: sale.productId, quantity: sale.quantity }] : [];
+    let derivedTotalSale = 0, derivedCogs = 0, derivedGrossProfit = 0;
     lines.forEach((line: any) => {
       const prod = db.prepare('SELECT * FROM products WHERE id = ?').get(line.productId) as any;
       if (!prod) return;
-      const newStock = Math.max(0, Number(prod.currentStock) - Number(line.quantity));
+      const qty = Number(line.quantity) || 0;
+      const sellPrice = Number(line.sellingPrice ?? prod.sellingPrice) || 0;
+      const buyPrice = Number(line.unitBuyingPrice ?? prod.buyingPrice) || 0;
+      derivedTotalSale += qty * sellPrice;
+      derivedCogs += qty * buyPrice;
+      derivedGrossProfit += qty * (sellPrice - buyPrice);
+      const newStock = Math.max(0, Number(prod.currentStock) - qty);
       db.prepare('UPDATE products SET currentStock = ?, status = ? WHERE id = ?')
         .run(newStock, statusOf({ ...prod, currentStock: newStock }), prod.id);
     });
+    if (sale.totalSale == null) sale.totalSale = derivedTotalSale;
+    if (sale.cogs == null) sale.cogs = derivedCogs;
+    if (sale.grossProfit == null) sale.grossProfit = derivedGrossProfit;
+    if (sale.profitMargin == null) sale.profitMargin = derivedTotalSale > 0 ? derivedGrossProfit / derivedTotalSale : null;
+    if (sale.totalAmount == null) sale.totalAmount = sale.totalSale;
+    if (sale.totalCost == null) sale.totalCost = sale.cogs;
 
     // 2. Update customer stats + timeline
     if (sale.customerId) {
@@ -255,12 +273,17 @@ app.get('/api/purchases', requireAuth, (_req, res) => {
 app.post('/api/purchases', requireAuth, requirePermission('canRecordPurchases'), (req, res) => {
   const id = req.body.id || `po-${Date.now()}`;
   const purchase = {
+    productId: null, productName: null, quantity: null, totalCost: null, date: null,
     sku: null, supplierId: null, supplierName: null, unitCost: null, buyingPrice: null,
     invoiceNumber: null, referenceNumber: null, paymentStatus: null, notes: null, shoppingListItemId: null,
     ...req.body,
     id,
     createdAt: new Date().toISOString(),
   };
+  if (purchase.totalCost == null) {
+    const unit = purchase.unitCost ?? purchase.buyingPrice;
+    purchase.totalCost = unit != null ? Number(unit) * (Number(purchase.quantity) || 0) : null;
+  }
 
   const tx = db.transaction(() => {
     const prod = db.prepare('SELECT * FROM products WHERE id = ?').get(purchase.productId) as any;
@@ -288,7 +311,9 @@ app.get('/api/shopping-list', requireAuth, (_req, res) => {
 app.post('/api/shopping-list', requireAuth, (req, res) => {
   const id = req.body.id || `shop-${Date.now()}`;
   const item = {
-    productId: null, sku: null, category: null, unit: null, estimatedUnitPrice: null, estimatedBuyingPrice: null,
+    productId: null, productName: null, sku: null, category: null, unit: null, estimatedUnitPrice: null, estimatedBuyingPrice: null,
+    quantityRequired: 0,
+    estimatedTotalCost: null, priorityLabelId: null, priorityLabelName: null,
     supplierId: null, supplierName: null, priorityColor: null, targetDate: null,
     targetPurchaseDate: null, dateAdded: null, notes: null,
     ...req.body,
@@ -296,6 +321,10 @@ app.post('/api/shopping-list', requireAuth, (req, res) => {
     quantityPurchased: req.body.quantityPurchased || 0,
     purchaseStatus: req.body.purchaseStatus || 'pending',
   };
+  if (item.estimatedTotalCost == null) {
+    const estUnit = item.estimatedUnitPrice ?? item.estimatedBuyingPrice;
+    item.estimatedTotalCost = estUnit != null ? Number(estUnit) * (Number(item.quantityRequired) || 0) : null;
+  }
   db.prepare(`INSERT INTO shopping_list (id,productId,productName,sku,category,unit,quantityRequired,quantityPurchased,estimatedUnitPrice,estimatedBuyingPrice,estimatedTotalCost,supplierId,supplierName,priorityLabelId,priorityLabelName,priorityColor,purchaseStatus,targetDate,targetPurchaseDate,dateAdded,notes)
     VALUES (@id,@productId,@productName,@sku,@category,@unit,@quantityRequired,@quantityPurchased,@estimatedUnitPrice,@estimatedBuyingPrice,@estimatedTotalCost,@supplierId,@supplierName,@priorityLabelId,@priorityLabelName,@priorityColor,@purchaseStatus,@targetDate,@targetPurchaseDate,@dateAdded,@notes)`).run(item);
   res.status(201).json({ success: true, data: rowToShoppingItem(db.prepare('SELECT * FROM shopping_list WHERE id = ?').get(id)) });
@@ -320,7 +349,11 @@ app.delete('/api/shopping-list/:id', requireAuth, (req, res) => {
 });
 
 app.post('/api/shopping-list/confirm-purchase', requireAuth, requirePermission('canRecordPurchases'), (req, res) => {
-  const { item, actualQuantity, actualPrice, supplierId, invoiceNumber, notes } = req.body;
+  const { item: rawItem, actualQuantity, actualPrice, supplierId, invoiceNumber, notes } = req.body;
+  const item = { ...(rawItem || {}), id: rawItem?.id || req.body.itemId || req.body.id };
+  if (!item.id) return res.status(400).json({ success: false, error: "Missing shopping list item" });
+  const stored = db.prepare("SELECT * FROM shopping_list WHERE id = ?").get(item.id) as any;
+  if (stored) item.productName = item.productName ?? stored.productName, item.sku = item.sku ?? stored.sku, item.productId = item.productId ?? stored.productId, item.supplierName = item.supplierName ?? stored.supplierName, item.estimatedUnitPrice = item.estimatedUnitPrice ?? stored.estimatedUnitPrice, item.estimatedBuyingPrice = item.estimatedBuyingPrice ?? stored.estimatedBuyingPrice;
   const todayStr = new Date().toISOString().split('T')[0];
 
   const result = db.transaction(() => {
@@ -401,7 +434,8 @@ app.get('/api/customers', requireAuth, (_req, res) => {
 app.post('/api/customers', requireAuth, requirePermission('canManageCustomers'), (req, res) => {
   const id = req.body.id || `cust-${Date.now()}`;
   const customer = {
-    email: null, businessName: null, status: null, customerStatus: null, preferredContactMethod: null,
+    name: null, phone: null, email: null, businessName: null, status: null, customerStatus: null, preferredContactMethod: null,
+    location: null, customerType: null, lastContactDate: null,
     dateFirstContacted: null, nextFollowUpDate: null,
     ...req.body,
     id,
@@ -455,8 +489,10 @@ app.get('/api/follow-ups', requireAuth, (_req, res) => {
 app.post('/api/follow-ups', requireAuth, (req, res) => {
   const id = req.body.id || `fu-${Date.now()}`;
   const followUp = {
-    customerId: null, time: null, type: null, followUpType: null, notes: null, outcome: null,
-    completionNotes: null, nextFollowUpDate: null, nextFollowUpTime: null,
+    customerId: null, customerName: null, customerPhone: null, date: null,
+    time: null, type: null, followUpType: null, productOrService: null, reasonForFollowUp: null,
+    notes: null, outcome: null, completionNotes: null, nextFollowUpDate: null, nextFollowUpTime: null,
+    addToGoogleCalendar: null,
     googleCalendarEventId: null, googleCalendarSyncStatus: null, googleCalendarReminderMinutes: null,
     reminderTiming: null, completedAt: null,
     ...req.body,
@@ -531,11 +567,13 @@ app.get('/api/suppliers', requireAuth, (_req, res) => {
 app.post('/api/suppliers', requireAuth, requirePermission('canManageSuppliers'), (req, res) => {
   const id = req.body.id || `sup-${Date.now()}`;
   const supplier = {
-    contactPerson: null, email: null, paymentTerms: null, notes: null,
+    name: null, companyName: null, contactPerson: null, phone: null, email: null, location: null,
+    paymentTerms: null, notes: null,
     ...req.body,
     id,
     dateAdded: new Date().toISOString().split('T')[0],
   };
+  if (supplier.name == null) supplier.name = supplier.companyName || null;
   db.prepare(`INSERT INTO suppliers (id,name,contactPerson,phone,email,location,productsSupplied,paymentTerms,notes,dateAdded)
     VALUES (@id,@name,@contactPerson,@phone,@email,@location,@productsSupplied,@paymentTerms,@notes,@dateAdded)`)
     .run({ ...supplier, productsSupplied: j(supplier.productsSupplied || []) });
